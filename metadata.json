@@ -1,0 +1,6 @@
+{
+  "name": "SkillForge — مصنع مهارات SKILL.md",
+  "description": "منصة لبناء وتصدير مهارات SKILL.md احترافية لجميع نماذج الذكاء الاصطناعي عبر 5 أقسام و20 أداة متكاملة.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
