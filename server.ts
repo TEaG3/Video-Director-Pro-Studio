@@ -77,11 +77,11 @@ Target Models: ${Array.isArray(targetModels) ? targetModels.join(", ") : "all mo
 Return a structured JSON object matching the schema.`;
 
     const response = await ai.models.generateContent({
-      model: "gemini-4-hydrogen",
+      model: "gemini-4-neon",
       contents: prompt,
       config: {
-        systemInstruction,
-        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+        systemInstruction: `${systemInstruction}\n\n[NEURAL MULTI-AGENT DIRECTOR MODE]: Act as a synchronized board of 50 elite experts (Executive Producer, Senior Colorist, Motion Graphics Lead, Sound Designer, Scriptwriter, and Low-Spec Hardware Optimizer) working simultaneously in neural harmony. Produce exhaustive, highly structured, production-grade output in minimal tokens with zero fluff.`,
+        thinkingConfig: { thinkingLevel: ThinkingLevel.HIGH },
         responseMimeType: "application/json",
         responseSchema: {
           type: Type.OBJECT,

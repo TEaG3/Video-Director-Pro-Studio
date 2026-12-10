@@ -521,6 +521,13 @@ export default function App() {
           />
         )}
 
+        {activeTab === "director" && (
+          <VideoDirectorStudio
+            selectedTarget={selectedTarget}
+            onSelectTarget={setSelectedTarget}
+          />
+        )}
+
         {activeTab === "spector" && <SkillSpectorView allSkills={allSkills} />}
 
         {activeTab === "export" && (
