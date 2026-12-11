@@ -1,4 +1,4 @@
-import { SkillDefinition } from "../types/skills";
+import type { SkillDefinition } from "../types/skills.ts";
 
 const md = (lines: string[]) => lines.join("\n");
 

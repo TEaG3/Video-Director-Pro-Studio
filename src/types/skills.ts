@@ -45,6 +45,14 @@ export interface SkillDefinition {
   updatedAt?: string;
 }
 
+export interface PillarAudit {
+  pillarId: string;
+  titleAr: string;
+  passed: boolean;
+  score: number;
+  assessmentAr: string;
+}
+
 export interface AuditFinding {
   severity: "high" | "medium" | "info";
   titleAr: string;
@@ -52,8 +60,12 @@ export interface AuditFinding {
 }
 
 export interface AuditResult {
+  overallScore: number;
+  tokenEfficiencyEstimate: string;
   safetyStatus: "SAFE" | "CAUTION" | "RISK";
   universalCompatibility: string;
+  pillarScores: PillarAudit[];
   findings: AuditFinding[];
   improvedSkillMd: string;
 }
+

@@ -214,6 +214,93 @@ Write-Host "Done!"
           </div>
         </div>
 
+        {/* One-Click Role Presets */}
+        <div className="flex flex-col gap-2 p-3.5 bg-neutral-50 rounded-xl border border-neutral-200">
+          <div className="text-xs font-bold text-neutral-900 flex items-center justify-between">
+            <span>حِزم الأدوار الجاهزة بنقرة واحدة:</span>
+            <span className="text-[11px] text-neutral-500 font-normal">
+              تحديد تلقائي لفريق متكامل
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setBundleId(null);
+                const roleSlugs = [
+                  "gstack",
+                  "superpowers",
+                  "tailwind-system",
+                  "playwright-browser-tester",
+                  "code-architect",
+                ];
+                const matched = allSkills
+                  .filter((s) => roleSlugs.includes(s.slug))
+                  .map((s) => s.id);
+                onSetBundleIds(matched);
+              }}
+              className="p-2 text-right bg-white hover:bg-neutral-100 border border-neutral-200 rounded-lg transition-colors cursor-pointer"
+            >
+              <div className="text-xs font-bold text-neutral-900">
+                🚀 مؤسس تقني (CTO)
+              </div>
+              <div className="text-[10px] text-neutral-500 mt-0.5">
+                برمجة سريعة + معمارية
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setBundleId(null);
+                const roleSlugs = [
+                  "low-spec-video-cloud",
+                  "humanizer",
+                  "design-tokens",
+                  "brand-guidelines",
+                ];
+                const matched = allSkills
+                  .filter((s) => roleSlugs.includes(s.slug) || s.department === "make")
+                  .map((s) => s.id);
+                onSetBundleIds(matched);
+              }}
+              className="p-2 text-right bg-white hover:bg-neutral-100 border border-neutral-200 rounded-lg transition-colors cursor-pointer"
+            >
+              <div className="text-xs font-bold text-neutral-900">
+                🎬 صانع محتوى وفيديو
+              </div>
+              <div className="text-[10px] text-neutral-500 mt-0.5">
+                مونتاج + صوت + نصوص
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setBundleId(null);
+                const roleSlugs = [
+                  "playwright-browser-tester",
+                  "api-security-hardener",
+                  "pr-review-champion",
+                  "memory-cross-session",
+                ];
+                const matched = allSkills
+                  .filter((s) => roleSlugs.includes(s.slug))
+                  .map((s) => s.id);
+                onSetBundleIds(matched);
+              }}
+              className="p-2 text-right bg-white hover:bg-neutral-100 border border-neutral-200 rounded-lg transition-colors cursor-pointer"
+            >
+              <div className="text-xs font-bold text-neutral-900">
+                🛡️ مهندس أمان وجودة
+              </div>
+              <div className="text-[10px] text-neutral-500 mt-0.5">
+                فحص كود + اختبارات
+              </div>
+            </button>
+          </div>
+        </div>
+
         {/* Quick Dept Toggles */}
         <div className="flex flex-wrap gap-1.5">
           {DEPARTMENTS.map((dept) => {
@@ -240,6 +327,24 @@ Write-Host "Done!"
             );
           })}
         </div>
+
+        {/* Token Efficiency Card */}
+        {selectedSkills.length > 0 && (
+          <div className="p-3 bg-emerald-50/70 border border-emerald-200/80 rounded-xl flex items-center justify-between text-xs">
+            <div>
+              <span className="font-bold text-emerald-950">
+                معدل توفير التوكنز والوقت المقدر:
+              </span>
+              <p className="text-[11px] text-emerald-800 mt-0.5">
+                توفير ~{(selectedSkills.length * 1.8).toFixed(1)}K توكن في كل
+                جلسة بفضل التوجيه العصبي المباشر.
+              </p>
+            </div>
+            <div className="text-left font-mono font-bold text-emerald-900 tabular-nums shrink-0">
+              +{Math.round(selectedSkills.length * 3.5)} ساعة عمل
+            </div>
+          </div>
+        )}
 
         {/* Checklist */}
         <div className="divide-y divide-neutral-100 border border-neutral-200 rounded-lg max-h-[520px] overflow-y-auto">

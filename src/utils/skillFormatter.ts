@@ -1,4 +1,4 @@
-import { DepartmentId, ModelTargetId, SkillDefinition } from "../types/skills";
+import type { DepartmentId, ModelTargetId, SkillDefinition } from "../types/skills.ts";
 
 function escapeYamlString(value: string): string {
   return value.replace(/"/g, '\\"').replace(/\n+/g, " ").trim();

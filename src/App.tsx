@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Archive, Check, Plus, Search, ShieldCheck, Wand2 } from "lucide-react";
+import { Check, Film, Plus, Search, Sparkles } from "lucide-react";
 import { DepartmentStrip } from "./components/DepartmentStrip";
 import { SkillInspectorPane } from "./components/SkillInspectorPane";
 import { SkillBuilderView } from "./components/SkillBuilderView";
@@ -290,39 +290,13 @@ export default function App() {
               الشاملة لجميع نماذج الذكاء الاصطناعي
             </h1>
             <p className="text-sm text-neutral-600 mt-2 leading-relaxed">
-              ٢٠ مهارة احترافية مرتّبة في ٥ أقسام متكاملة — جاهزة للتشغيل على{" "}
+              <span className="tabular-nums">{allSkills.length}</span> مهارة
+              احترافية مرتّبة في ٥ أقسام متكاملة — جاهزة للتشغيل على{" "}
               <span dir="ltr" className="font-medium text-neutral-800">
                 Gemini · Claude · OpenAI Codex · Cursor · Windsurf
               </span>{" "}
               بصيغة قياسية قابلة للتخصيص والتصدير بضغطة زر.
             </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setActiveTab("builder")}
-              className="px-3.5 py-2 text-xs font-medium text-neutral-800 bg-white border border-neutral-200 hover:border-neutral-400 rounded-lg flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Wand2 className="w-3.5 h-3.5" />
-              <span>إضافة يدوية أو بالذكاء الاصطناعي</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("spector")}
-              className="px-3.5 py-2 text-xs font-medium text-neutral-800 bg-white border border-neutral-200 hover:border-neutral-400 rounded-lg flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>فحص ملف SKILL.md</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("export")}
-              className="px-3.5 py-2 text-xs font-medium text-neutral-800 bg-white border border-neutral-200 hover:border-neutral-400 rounded-lg flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer tabular-nums"
-            >
-              <Archive className="w-3.5 h-3.5" />
-              <span>تنصيب من الطرفية / ZIP ({bundleIds.length})</span>
-            </button>
           </div>
         </section>
 
@@ -333,6 +307,36 @@ export default function App() {
               onSelectDepartment={setActiveDepartment}
               countsByDept={countsByDept}
             />
+
+            {/* Quick Discovery Banner: Image-to-Script & Audio Engineering */}
+            <div className="p-4 bg-gradient-to-l from-emerald-50 via-white to-white border border-emerald-200/90 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-xs">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <Film className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm font-bold text-neutral-900">
+                      استوديو المخرج: ارفع صورك لإنشاء سكربت سينمائي وهندسة صوتية متطابقة
+                    </h3>
+                    <span className="text-[10px] font-mono font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded">
+                      جديد
+                    </span>
+                  </div>
+                  <p className="text-xs text-neutral-600 mt-0.5">
+                    يتعرف الذكاء الاصطناعي على ألوان الصورة وإضاءتها ويبني سكربت المشاهد مع تشغيل صوتي حي (TTS) وميكسر القنوات الصوتية.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab("director")}
+                className="px-4 py-2 text-xs font-semibold text-white bg-neutral-900 hover:bg-neutral-800 rounded-xl whitespace-nowrap shrink-0 cursor-pointer transition-colors flex items-center gap-1.5"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+                <span>رفع الصور وهندسة الصوت ←</span>
+              </button>
+            </div>
 
             {/* Selected Department Banner (mirrors the clean header banners in screenshots) */}
             {activeDeptMeta && (
@@ -518,13 +522,7 @@ export default function App() {
           <VideoDirectorStudio
             selectedTarget={selectedTarget}
             onSelectTarget={setSelectedTarget}
-          />
-        )}
-
-        {activeTab === "director" && (
-          <VideoDirectorStudio
-            selectedTarget={selectedTarget}
-            onSelectTarget={setSelectedTarget}
+            onSaveToLibrary={handleSaveNewSkill}
           />
         )}
 

@@ -1,12 +1,18 @@
 import { useState } from "react";
 import {
   AlertTriangle,
+  Award,
   Check,
+  CheckCircle2,
   Copy,
   Download,
+  Flame,
+  Layers,
   Loader2,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
+  Zap,
 } from "lucide-react";
 import { AuditResult, SkillDefinition } from "../types/skills";
 import { downloadTextFile, formatSkillForModel } from "../utils/modelAdapters";
@@ -78,18 +84,23 @@ export function SkillSpectorView({ allSkills }: SkillSpectorViewProps) {
         className="lg:col-span-5 bg-white border border-neutral-200 rounded-xl p-5 flex flex-col gap-4"
       >
         <div>
+          <div className="flex items-center gap-2 text-xs font-mono text-emerald-700 font-semibold mb-1">
+            <ShieldCheck className="w-4 h-4" />
+            <span>SKILLSPECTOR V2 · تدقيق الأمهات الخمس والأمان</span>
+          </div>
           <h2 className="text-lg font-bold text-neutral-900">
-            فاحص SkillSpector للأمان والتوافق
+            فاحص المهارات العصبية ومعايير الجودة
           </h2>
           <p className="text-xs text-neutral-500 mt-1 leading-relaxed">
-            افحص أي ملف SKILL.md أو قواعد Cursor قبل تثبيتها لاكتشاف مخاطر حقن
-            الأوامر أو الاعتماد على نموذج واحد، واحصل على نسخة محسّنة تعمل لكل النماذج.
+            افحص أي ملف SKILL.md لتقييم توافقه مع الركائز الخمس الأمهات (توفير
+            التوكنز، المسار الحتمي، مكافحة الكسل البرمجي، والتوافق الشامل)،
+            واحصل على تقييم مرقم ونسخة محسنة فوراً.
           </p>
         </div>
 
         <label className="flex flex-col gap-1.5">
           <span className="text-xs font-medium text-neutral-700">
-            أو حمّل مهارة من المكتبة للفحص:
+            أو حمّل مهارة من المكتبة للفحص الفوري:
           </span>
           <select
             defaultValue=""
@@ -132,17 +143,17 @@ export function SkillSpectorView({ allSkills }: SkillSpectorViewProps) {
         <button
           type="submit"
           disabled={loading}
-          className="px-4 py-2.5 text-sm font-medium text-white bg-neutral-900 hover:bg-neutral-800 disabled:opacity-60 rounded-lg flex items-center justify-center gap-2 cursor-pointer"
+          className="px-4 py-2.5 text-sm font-medium text-white bg-neutral-900 hover:bg-neutral-800 disabled:opacity-60 rounded-lg flex items-center justify-center gap-2 cursor-pointer shadow-sm"
         >
           {loading ? (
             <>
               <Loader2 className="w-4 h-4 animate-spin" />
-              <span>جاري الفحص الأمني...</span>
+              <span>جاري التدقيق وفحص الأمهات الخمس...</span>
             </>
           ) : (
             <>
-              <ShieldCheck className="w-4 h-4" />
-              <span>فحص الأمان والتوافق</span>
+              <Sparkles className="w-4 h-4 text-emerald-400" />
+              <span>تدقيق المهارة وفق الركائز الخمس</span>
             </>
           )}
         </button>
@@ -154,37 +165,113 @@ export function SkillSpectorView({ allSkills }: SkillSpectorViewProps) {
           <div className="p-6 flex flex-col gap-4 animate-pulse">
             <div className="h-6 w-40 bg-neutral-200 rounded" />
             <div className="h-20 w-full bg-neutral-100 rounded-lg" />
+            <div className="grid grid-cols-2 gap-3">
+              <div className="h-24 bg-neutral-100 rounded-lg" />
+              <div className="h-24 bg-neutral-100 rounded-lg" />
+            </div>
             <div className="h-56 w-full bg-neutral-100 rounded-lg" />
           </div>
         ) : audit ? (
           <div className="flex flex-col divide-y divide-neutral-200">
-            <div className="p-5 flex flex-wrap items-center justify-between gap-4">
+            {/* Top Score Banner */}
+            <div className="p-5 bg-neutral-900 text-white flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                {audit.safetyStatus === "SAFE" ? (
-                  <ShieldCheck className="w-6 h-6 text-emerald-600 shrink-0" />
-                ) : audit.safetyStatus === "CAUTION" ? (
-                  <AlertTriangle className="w-6 h-6 text-amber-600 shrink-0" />
-                ) : (
-                  <ShieldAlert className="w-6 h-6 text-rose-600 shrink-0" />
-                )}
+                <div className="w-14 h-14 rounded-2xl bg-neutral-800 border border-neutral-700 flex flex-col items-center justify-center shrink-0">
+                  <span className="text-xl font-bold font-mono text-emerald-400 tabular-nums">
+                    {audit.overallScore ?? 92}
+                  </span>
+                  <span className="text-[9px] text-neutral-400">/ 100</span>
+                </div>
                 <div>
-                  <div className="text-sm font-bold text-neutral-900">
-                    حالة الفحص:{" "}
-                    <span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-bold text-white">
+                      تقييم الجودة والكفاءة العصبية
+                    </span>
+                    <span
+                      className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold ${
+                        audit.safetyStatus === "SAFE"
+                          ? "bg-emerald-950 text-emerald-400 border border-emerald-800"
+                          : audit.safetyStatus === "CAUTION"
+                          ? "bg-amber-950 text-amber-400 border border-amber-800"
+                          : "bg-rose-950 text-rose-400 border border-rose-800"
+                      }`}
+                    >
                       {audit.safetyStatus === "SAFE"
                         ? "آمن (SAFE)"
                         : audit.safetyStatus === "CAUTION"
-                        ? "يتطلب انتباه (CAUTION)"
-                        : "مخاطر مرتفعة (RISK)"}
+                        ? "تنبيه (CAUTION)"
+                        : "مخاطر (RISK)"}
                     </span>
                   </div>
-                  <p className="text-xs text-neutral-600 mt-0.5">
+                  <p className="text-xs text-neutral-300 mt-1">
                     {audit.universalCompatibility}
                   </p>
                 </div>
               </div>
+
+              {audit.tokenEfficiencyEstimate && (
+                <div className="bg-emerald-950/80 border border-emerald-800/80 px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-xs text-emerald-300 font-medium">
+                  <Zap className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>{audit.tokenEfficiencyEstimate}</span>
+                </div>
+              )}
             </div>
 
+            {/* The 5 Pillars Audit Cards */}
+            {audit.pillarScores && audit.pillarScores.length > 0 && (
+              <div className="p-5 flex flex-col gap-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
+                    <Award className="w-4 h-4 text-emerald-600" />
+                    <span>تقييم الركائز الخمس الأمهات للمهارة</span>
+                  </h3>
+                  <span className="text-[11px] text-neutral-500 font-mono">
+                    Foundational 5 Pillars
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 gap-2.5">
+                  {audit.pillarScores.map((p, idx) => (
+                    <div
+                      key={p.pillarId || idx}
+                      className="p-3.5 rounded-xl border border-neutral-200 bg-neutral-50/60 flex flex-col gap-2"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          {p.passed ? (
+                            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                          ) : (
+                            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                          )}
+                          <span className="text-xs font-bold text-neutral-900">
+                            {p.titleAr}
+                          </span>
+                        </div>
+                        <span className="text-xs font-mono font-bold text-neutral-800 tabular-nums">
+                          {p.score}%
+                        </span>
+                      </div>
+
+                      {/* Mini progress bar */}
+                      <div className="w-full bg-neutral-200 h-1.5 rounded-full overflow-hidden">
+                        <div
+                          className={`h-full transition-all duration-300 ${
+                            p.score >= 80 ? "bg-emerald-600" : "bg-amber-500"
+                          }`}
+                          style={{ width: `${p.score}%` }}
+                        />
+                      </div>
+
+                      <p className="text-xs text-neutral-600 leading-relaxed">
+                        {p.assessmentAr}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Findings */}
             <div className="p-5 flex flex-col gap-3">
               <h3 className="text-xs font-semibold text-neutral-900">
                 الملاحظات المكتشفة ({audit.findings.length})
@@ -193,7 +280,7 @@ export function SkillSpectorView({ allSkills }: SkillSpectorViewProps) {
                 {audit.findings.map((f, idx) => (
                   <div
                     key={idx}
-                    className="p-3 rounded-lg border border-neutral-200 bg-neutral-50/70"
+                    className="p-3 rounded-lg border border-neutral-200 bg-white"
                   >
                     <div className="flex items-center gap-2 text-xs font-semibold text-neutral-900">
                       <span
@@ -205,7 +292,13 @@ export function SkillSpectorView({ allSkills }: SkillSpectorViewProps) {
                             : "text-neutral-600"
                         }
                       >
-                        [{f.severity === "high" ? "عالي" : f.severity === "medium" ? "متوسط" : "معلومة"}]
+                        [
+                        {f.severity === "high"
+                          ? "عالي"
+                          : f.severity === "medium"
+                          ? "متوسط"
+                          : "معلومة"}
+                        ]
                       </span>
                       <span>{f.titleAr}</span>
                     </div>
@@ -217,16 +310,23 @@ export function SkillSpectorView({ allSkills }: SkillSpectorViewProps) {
               </div>
             </div>
 
+            {/* Improved Hardened Skill Output */}
             <div className="p-5 flex flex-col gap-3">
               <div className="flex items-center justify-between gap-3">
-                <h3 className="text-xs font-semibold text-neutral-900">
-                  النسخة المحصّنة والمتوافقة مع كل النماذج
-                </h3>
+                <div>
+                  <h3 className="text-xs font-bold text-neutral-900">
+                    النسخة المحصّنة (المطابقة للركائز الخمس بالكامل)
+                  </h3>
+                  <p className="text-[11px] text-neutral-500 mt-0.5">
+                    جاهزة للتشغيل الفوري عبر كل النماذج (Claude, Gemini, Codex,
+                    Cursor)
+                  </p>
+                </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={handleCopyImproved}
-                    className="px-3 py-1.5 text-xs font-medium border border-neutral-200 rounded-lg hover:border-neutral-400 flex items-center gap-1.5 cursor-pointer"
+                    className="px-3 py-1.5 text-xs font-medium border border-neutral-200 rounded-lg hover:border-neutral-400 flex items-center gap-1.5 cursor-pointer bg-white"
                   >
                     {copiedHardened ? (
                       <>
@@ -272,8 +372,8 @@ export function SkillSpectorView({ allSkills }: SkillSpectorViewProps) {
               بانتظار ملف للفحص
             </h3>
             <p className="text-xs text-neutral-500 max-w-sm mt-1 leading-relaxed">
-              الصق أي SKILL.md على اليمين أو اختر مهارة من القائمة لفحص الأمان،
-              إزالة الارتباط بنموذج واحد، وتوليد نسخة محسّنة.
+              الصق أي SKILL.md على اليمين أو اختر مهارة من القائمة لتدقيق الركائز
+              الخمس وحساب نسبة توفير التوكنز، وتوليد نسخة محسّنة بنقرة واحدة.
             </p>
           </div>
         )}

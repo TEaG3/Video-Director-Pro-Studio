@@ -5,7 +5,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { GoogleGenAI, Type, ThinkingLevel } from "@google/genai";
 import { CURATED_SKILLS } from "./src/data/skillsLibrary.ts";
-import { ModelTargetId, SkillDefinition } from "./src/types/skills.ts";
+import type { ModelTargetId, SkillDefinition } from "./src/types/skills.ts";
 import {
   buildCombinedAgentsMd,
   buildSelfContainedBashCommand,
@@ -17,9 +17,9 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 
-app.use(express.json({ limit: "2mb" }));
+app.use(express.json({ limit: "15mb" }));
 
 function getGeminiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -34,6 +34,36 @@ function getGeminiClient(): GoogleGenAI {
       },
     },
   });
+}
+
+async function callGeminiSafe(
+  ai: GoogleGenAI,
+  params: {
+    contents: unknown;
+    config: {
+      systemInstruction?: string;
+      thinkingConfig?: { thinkingLevel: ThinkingLevel };
+      responseMimeType?: string;
+      responseSchema?: unknown;
+    };
+  }
+) {
+  try {
+    const cleanConfig = { ...params.config };
+    delete cleanConfig.thinkingConfig;
+    return await ai.models.generateContent({
+      model: "gemini-3.5-flash-lite",
+      contents: params.contents as any,
+      config: cleanConfig,
+    });
+  } catch (err: unknown) {
+    console.warn("[Gemini Fallback] Retrying with gemini-4-hydrogen...", err);
+    return await ai.models.generateContent({
+      model: "gemini-4-hydrogen",
+      contents: params.contents as any,
+      config: params.config,
+    });
+  }
 }
 
 app.post("/api/skills/generate", async (req, res) => {
@@ -76,12 +106,11 @@ Target Models: ${Array.isArray(targetModels) ? targetModels.join(", ") : "all mo
 
 Return a structured JSON object matching the schema.`;
 
-    const response = await ai.models.generateContent({
-      model: "gemini-4-neon",
+    const response = await callGeminiSafe(ai, {
       contents: prompt,
       config: {
-        systemInstruction: `${systemInstruction}\n\n[NEURAL MULTI-AGENT DIRECTOR MODE]: Act as a synchronized board of 50 elite experts (Executive Producer, Senior Colorist, Motion Graphics Lead, Sound Designer, Scriptwriter, and Low-Spec Hardware Optimizer) working simultaneously in neural harmony. Produce exhaustive, highly structured, production-grade output in minimal tokens with zero fluff.`,
-        thinkingConfig: { thinkingLevel: ThinkingLevel.HIGH },
+        systemInstruction,
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
         responseMimeType: "application/json",
         responseSchema: {
           type: Type.OBJECT,
@@ -157,16 +186,26 @@ app.post("/api/skills/inspect", async (req, res) => {
 
     const ai = getGeminiClient();
 
-    const systemInstruction = `You are SkillSpector, a security and quality auditor for AI agent SKILL.md files.
-Evaluate the provided SKILL.md for:
-1. Prompt Injection / Unsafe Command Risks (arbitrary curl | bash, hidden exfiltration, destructive rm -rf, secret leaks).
-2. Vendor Lock-In (whether instructions only work on one model/CLI or work across Claude, Gemini, Codex, Cursor, Windsurf).
-3. Clarity & Determinism (presence of YAML frontmatter name+description, explicit triggers, step-by-step protocol, and verification checklist).
-Return findings in clear Arabic with an improved universal SKILL.md version.`;
+    const systemInstruction = `You are SkillSpector, an elite security, architecture, and efficiency auditor for universal AI agent SKILL.md specifications.
+Audit the provided SKILL.md against the 5 Foundational Pillars (الركائز الخمس الأمهات لبناء المهارات العصبية):
+1. Zero-Token Triggering (تفعيل عصبي تلقائي): Clean YAML frontmatter with explicit trigger conditions preventing user prompt baggage.
+2. Deterministic Execution Protocol (مسار تنفيذي حتمي): Numbered, non-negotiable step-by-step protocol preventing idle chatter.
+3. Strict Guardrails & Anti-Patterns (حواجز الحماية ومكافحة الكسل): Explicit forbidden anti-patterns (no TODOs, no fake libraries, no heavy bloat).
+4. Universal Cross-Model Standard (التوافقية الشاملة): Vendor-agnostic language working seamlessly across Claude Code, Gemini/Antigravity, Cursor (.mdc), OpenAI Codex, and Windsurf.
+5. Pre-Flight Verification Checklist (قائمة التحقق الصامتة): Mandatory pre-delivery self-verification checklist.
 
-    const response = await ai.models.generateContent({
-      model: "gemini-4-hydrogen",
-      contents: `Audit this SKILL.md:\n\n${markdown.slice(0, 15000)}`,
+Audit for safety:
+- Malicious command risks (untrusted curl|bash, hidden data exfiltration, destructive rm -rf, secret exposure).
+
+Provide:
+- An overall score out of 100.
+- An estimated token & time savings percentage (e.g. "توفير 70% إلى 80% من التوكنز").
+- Detailed scores and assessment for each of the 5 pillars.
+- Findings and actionable suggestions in Arabic.
+- An upgraded, production-grade universal SKILL.md that completely implements all 5 pillars perfectly.`;
+
+    const response = await callGeminiSafe(ai, {
+      contents: `Audit this SKILL.md against the 5 Foundational Pillars and safety standards:\n\n${markdown.slice(0, 15000)}`,
       config: {
         systemInstruction,
         thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
@@ -174,6 +213,14 @@ Return findings in clear Arabic with an improved universal SKILL.md version.`;
         responseSchema: {
           type: Type.OBJECT,
           properties: {
+            overallScore: {
+              type: Type.INTEGER,
+              description: "Overall quality and efficiency score from 0 to 100",
+            },
+            tokenEfficiencyEstimate: {
+              type: Type.STRING,
+              description: "Arabic estimate of token and time savings, e.g. توفير 75% من التوكنز وساعات العمل",
+            },
             safetyStatus: {
               type: Type.STRING,
               description: "One of: SAFE, CAUTION, RISK",
@@ -181,6 +228,21 @@ Return findings in clear Arabic with an improved universal SKILL.md version.`;
             universalCompatibility: {
               type: Type.STRING,
               description: "Short Arabic summary of cross-model readiness",
+            },
+            pillarScores: {
+              type: Type.ARRAY,
+              description: "Scores for each of the 5 foundational pillars",
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  pillarId: { type: Type.STRING },
+                  titleAr: { type: Type.STRING },
+                  passed: { type: Type.BOOLEAN },
+                  score: { type: Type.INTEGER },
+                  assessmentAr: { type: Type.STRING },
+                },
+                required: ["pillarId", "titleAr", "passed", "score", "assessmentAr"],
+              },
             },
             findings: {
               type: Type.ARRAY,
@@ -196,10 +258,18 @@ Return findings in clear Arabic with an improved universal SKILL.md version.`;
             },
             improvedSkillMd: {
               type: Type.STRING,
-              description: "Hardened, universal-model ready SKILL.md including YAML frontmatter",
+              description: "Hardened, universal-model ready SKILL.md including YAML frontmatter and all 5 pillars",
             },
           },
-          required: ["safetyStatus", "universalCompatibility", "findings", "improvedSkillMd"],
+          required: [
+            "overallScore",
+            "tokenEfficiencyEstimate",
+            "safetyStatus",
+            "universalCompatibility",
+            "pillarScores",
+            "findings",
+            "improvedSkillMd",
+          ],
         },
       },
     });
@@ -218,6 +288,204 @@ Return findings in clear Arabic with an improved universal SKILL.md version.`;
     console.error("Error inspecting skill:", err);
     res.status(500).json({
       error: `تعذر فحص المهارة: ${message}`,
+    });
+  }
+});
+
+app.post("/api/director/analyze", async (req, res) => {
+  try {
+    const {
+      idea = "",
+      mediaBase64,
+      mediaMimeType,
+      mediaItems,
+    } = req.body ?? {};
+
+    const normalizedMedia: Array<{ data: string; mimeType: string }> = [];
+
+    if (Array.isArray(mediaItems) && mediaItems.length > 0) {
+      for (const item of mediaItems.slice(0, 5)) {
+        if (
+          item &&
+          typeof item.data === "string" &&
+          item.data.length > 0 &&
+          typeof item.mimeType === "string" &&
+          /^(image|audio|video)\//.test(item.mimeType)
+        ) {
+          normalizedMedia.push({ data: item.data, mimeType: item.mimeType });
+        }
+      }
+    } else if (
+      typeof mediaBase64 === "string" &&
+      mediaBase64.length > 0 &&
+      typeof mediaMimeType === "string" &&
+      /^(image|audio|video)\//.test(mediaMimeType)
+    ) {
+      normalizedMedia.push({ data: mediaBase64, mimeType: mediaMimeType });
+    }
+
+    const hasMedia = normalizedMedia.length > 0;
+
+    if (!hasMedia && (!idea || typeof idea !== "string" || !idea.trim())) {
+      res.status(400).json({
+        error: "يرجى كتابة فكرة الفيديو أو رفع صورة/مقطع للتحليل.",
+      });
+      return;
+    }
+
+    const ai = getGeminiClient();
+
+    const systemInstruction = `You are an elite cinematic video director, colorist, motion designer, and broadcast audio mastering engineer.
+Analyze the user's uploaded reference media (especially images, photos, audio, or video) and/or brief.
+When images are provided (one or multiple images):
+- Deeply inspect the visual environment, characters, objects, color grading, lighting (rim light, teal-orange, golden hour, neon, etc.), and narrative tension.
+- If multiple images are provided, treat them as consecutive scenes or storyboard frames: trace character and tone continuity across them.
+- Craft a compelling, natural Arabic voiceover script specifically narrating and connecting the scene(s) shown in the uploaded images, with [0:00] timecodes.
+- Provide 2-3 matching image generator prompts (in English) so the user or an AI image model can generate sequential scenes in the exact same visual identity.
+- Design tailored audio engineering (EQ, sidechain ducking dB, BGM tempo) and specific sound effects (SFX & Foley) matching the physical objects and environments depicted in the images.
+- Generate a shot-by-shot storyboard timeline, a low-spec auto-assembly script (FFmpeg), and a reusable universal SKILL.md.
+Keep all output professional, practical, and crisp.`;
+
+    const textPart = {
+      text: `Analyze this image/audio/video reference or brief. Generate the complete production plan, image-matched script, audio engineering, sequential image prompts, and reusable SKILL.md:\n\nUser Brief: ${
+        typeof idea === "string" && idea.trim()
+          ? idea.trim()
+          : "Analyze the attached image/media deeply: extract its visual mood, write a matching script, design the audio engineering and sound effects, and generate matching scene prompts."
+      }`,
+    };
+
+    const inlineParts = normalizedMedia.map((m) => ({
+      inlineData: {
+        mimeType: m.mimeType,
+        data: m.data,
+      },
+    }));
+
+    const contents = hasMedia
+      ? {
+          parts: [...inlineParts, textPart],
+        }
+      : textPart.text;
+
+    const response = await callGeminiSafe(ai, {
+      contents,
+      config: {
+        systemInstruction,
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            slug: { type: Type.STRING },
+            titleEn: { type: Type.STRING },
+            titleAr: { type: Type.STRING },
+            descriptionYaml: { type: Type.STRING },
+            detectedStyleSummary: {
+              type: Type.STRING,
+              description: "Concise Arabic analysis of the visual theme, color mood, and narrative hook",
+            },
+            imageVisualAnalysis: {
+              type: Type.OBJECT,
+              properties: {
+                subjectAndSetting: { type: Type.STRING },
+                lightingAndPalette: { type: Type.STRING },
+                narrativeTone: { type: Type.STRING },
+              },
+              required: ["subjectAndSetting", "lightingAndPalette", "narrativeTone"],
+            },
+            matchingFollowupPrompts: {
+              type: Type.ARRAY,
+              items: { type: Type.STRING },
+              description: "2 to 3 prompts for AI image generators (Midjourney/Flux/Imagen) to create matching sequential scenes in the exact same style",
+            },
+            voiceoverScript: {
+              type: Type.STRING,
+              description: "Ready-to-read Arabic voiceover script with [0:00] timecodes and natural pauses matching the image/brief",
+            },
+            visualAndColorNote: { type: Type.STRING },
+            motionAndInfographicNote: { type: Type.STRING },
+            audioAndMusicNote: { type: Type.STRING },
+            autoAssemblyScript: {
+              type: Type.STRING,
+              description: "Automated FFmpeg or Python MoviePy assembly command for low-spec stitching, LUT grading, and audio ducking",
+            },
+            colorGrading: {
+              type: Type.OBJECT,
+              properties: {
+                mood: { type: Type.STRING },
+                lutPreset: { type: Type.STRING },
+                adjustment: { type: Type.STRING },
+              },
+              required: ["mood", "lutPreset", "adjustment"],
+            },
+            audioEngineering: {
+              type: Type.OBJECT,
+              properties: {
+                voiceProfile: { type: Type.STRING },
+                duckingDb: { type: Type.STRING },
+                musicStyle: { type: Type.STRING },
+                soundEffectsCues: {
+                  type: Type.ARRAY,
+                  items: { type: Type.STRING },
+                  description: "3 specific SFX/foley sound cues matching the environment in the image/scene",
+                },
+              },
+              required: ["voiceProfile", "duckingDb", "musicStyle", "soundEffectsCues"],
+            },
+            storyboardShots: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  timecode: { type: Type.STRING },
+                  visualAction: { type: Type.STRING },
+                  motionGraphics: { type: Type.STRING },
+                  audioCue: { type: Type.STRING },
+                },
+                required: ["timecode", "visualAction", "motionGraphics", "audioCue"],
+              },
+            },
+            markdownBody: {
+              type: Type.STRING,
+              description: "Complete universal SKILL.md body (without YAML frontmatter) capturing this exact video/audio/editing workflow",
+            },
+          },
+          required: [
+            "slug",
+            "titleEn",
+            "titleAr",
+            "descriptionYaml",
+            "detectedStyleSummary",
+            "imageVisualAnalysis",
+            "matchingFollowupPrompts",
+            "voiceoverScript",
+            "visualAndColorNote",
+            "motionAndInfographicNote",
+            "audioAndMusicNote",
+            "autoAssemblyScript",
+            "colorGrading",
+            "audioEngineering",
+            "storyboardShots",
+            "markdownBody",
+          ],
+        },
+      },
+    });
+
+    const rawText = (response.text ?? "{}").trim();
+    const parsed = JSON.parse(rawText);
+    res.json({ plan: parsed });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Unknown server error";
+    if (message === "GEMINI_API_KEY_MISSING") {
+      res.status(503).json({
+        error: "مفتاح Gemini API غير مفعّل في إعدادات البيئة (Settings > Secrets).",
+      });
+      return;
+    }
+    console.error("Error analyzing media:", err);
+    res.status(500).json({
+      error: `تعذر تحليل المحتوى: ${message}`,
     });
   }
 });
